@@ -19,8 +19,9 @@ with photos, and send a caregiver one link. Live at www.domela.app. Sister produ
 ## Rules
 1. Privacy: household content stays on the device. Only caregiver links (14 days) and Ask leave it.
    Never add accounts, trackers or uploads without the owner saying yes. Update `/privacy` with any change.
-2. Brand: linen paper, pine ink `#2a3a33`, honey `#d39a4a` fills with ink text (never white on honey),
-   Figtree + Fraunces, the D-door mark (`components/Mark.tsx`). `npm run test:contrast` must pass.
+2. Brand: linen paper, pine ink `#2a3a33`, light rose `#f0c4cd` buttons with ink text (never white on
+   pink), Figtree + Fraunces, the D-door mark (`components/Mark.tsx`). Honey `#d39a4a` is for the logo
+   dot only: the owner finds mustard too much (Dec 2026). One main button per screen. `npm run test:contrast` must pass.
 3. Nothing internal goes in `apps/web/public` — everything there is downloadable by anyone.
 4. UK English, plain words, short sentences. Not medical advice.
 

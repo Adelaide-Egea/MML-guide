@@ -29,7 +29,7 @@ export function Mark({
         strokeLinejoin="round"
         fill="none"
       />
-      {showDot && <rect x="21" y="21" width="6" height="6" fill="var(--brand, #d9923a)" />}
+      {showDot && <rect x="21" y="21" width="6" height="6" fill="var(--logo, #d39a4a)" />}
     </svg>
   );
 }

@@ -36,10 +36,9 @@ export function IdentityPicker({
   const emojis = EMOJIS[subject.kind];
 
   return (
-    <div className="stack-tight" style={{ marginTop: 'var(--space-3)' }}>
-      <span className="hint">
-        Mark — a colour plus a symbol or emoji, so colour is never the only signal.
-      </span>
+    <details className="identity-more" style={{ marginTop: 'var(--space-1)' }}>
+      <summary>Change colour or icon</summary>
+      <div className="stack-tight" style={{ marginTop: 'var(--space-2)' }}>
       <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--space-2)' }}>
         {COLOURS.map((colour) => (
           <button
@@ -73,6 +72,7 @@ export function IdentityPicker({
           </button>
         ))}
       </div>
-    </div>
+      </div>
+    </details>
   );
 }
