@@ -17,7 +17,14 @@ test('parseUsageInput rejects unknown events and anything that looks like conten
     trial: 'anna',
     path: '/c',
   });
-  assert.deepEqual(input, { event: 'open', role: 'caregiver', device: null, trial: 'anna', ref: null });
+  assert.deepEqual(input, {
+    event: 'open',
+    role: 'caregiver',
+    device: null,
+    trial: 'anna',
+    ref: null,
+    source: null,
+  });
 });
 
 test('parseUsageInput keeps ref only for caregiver opens', () => {
@@ -114,4 +121,32 @@ test('admin password must be 8+ characters and the cookie token is stable', asyn
   assert.notEqual(a, await adminToken('correct horsf'));
   assert.equal(safeEqual(a, a), true);
   assert.equal(safeEqual(a, a.slice(1)), false);
+});
+
+test('parseUsageInput keeps a known source for parents only', () => {
+  assert.equal(parseUsageInput({ event: 'open', source: 'instagram', path: '/' })?.source, 'instagram');
+  assert.equal(parseUsageInput({ event: 'open', source: 'evil.example', path: '/' })?.source, null);
+  assert.equal(parseUsageInput({ event: 'open', source: 'instagram', path: '/c' })?.source, null);
+  assert.equal(parseUsageInput({ event: 'caregiver_open', source: 'instagram' })?.source, null);
+});
+
+test('counts parents and their steps by source', async () => {
+  const store = memoryStore();
+  const rec = (body: Record<string, unknown>, at: Date) =>
+    recordUsage(store, parseUsageInput(body)!, at);
+  await rec({ event: 'open', device: 'parent-ig-1', source: 'instagram', path: '/' }, now);
+  await rec({ event: 'sample', device: 'parent-ig-1', source: 'instagram', path: '/' }, now);
+  await rec({ event: 'open', device: 'parent-ig-2', source: 'instagram', path: '/' }, new Date(now.getTime() - 3 * DAY));
+  await rec({ event: 'guide_created', device: 'parent-ig-2', source: 'instagram', path: '/guide' }, new Date(now.getTime() - 3 * DAY));
+  await rec({ event: 'open', device: 'parent-dir-1', source: 'direct', path: '/' }, now);
+  await rec({ event: 'open', device: 'parent-old-1', source: 'search', path: '/' }, new Date(now.getTime() - 40 * DAY));
+
+  const stats = await readUsageStats(store, now);
+  assert.deepEqual(
+    stats.sources.map((row) => [row.source, row.people, row.events.open ?? 0, row.events.sample ?? 0, row.events.guide_created ?? 0]),
+    [
+      ['instagram', 2, 2, 1, 1],
+      ['direct', 1, 1, 0, 0],
+    ],
+  );
 });
