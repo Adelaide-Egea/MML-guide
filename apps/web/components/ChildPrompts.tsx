@@ -33,7 +33,7 @@ export function ChildPrompts({
 
   return (
     <div className="card stack-tight" style={{ marginBottom: 'var(--space-4)' }}>
-      <div className="eyebrow">From Held — start with what matters</div>
+      <div className="eyebrow">Quick start — tap a topic</div>
       <p className="muted" style={{ margin: 0 }}>
         {BAND_HINT[band]} Tap one to fill it in. Everything stays editable.
       </p>

@@ -108,11 +108,10 @@ export default function SubjectPage() {
         <div>
           <div className="row">
             <span className="safety-dot" aria-hidden="true" />
-            <span className="eyebrow safety-eyebrow">Never paraphrased</span>
+            <span className="eyebrow safety-eyebrow">Safety · shown word for word</span>
           </div>
           <p className="muted" style={{ marginTop: 'var(--space-2)' }}>
-            Anything here is shown to the caregiver word for word, in your language, at the top of
-            the guide. It is never rewritten or translated by the assistant.
+            Shown first, exactly as you write it. Never rewritten.
           </p>
         </div>
 

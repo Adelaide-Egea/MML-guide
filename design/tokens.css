@@ -25,11 +25,15 @@
   --ink: #2a3a33; /* 10.66:1 on linen. All primary text + the mark */
   --ink-muted: #66706a; /* 4.57:1 on linen. Floor at 14px, never below */
 
-  /* ---- Accent: honey. Softer and less orange than marigold #D08A2C ---- */
-  --brand: #d39a4a; /* fills, buttons, the punctum, timeline markers */
-  --brand-deep: #8f5f1e; /* 4.88:1 on linen. Honey as small text or links */
-  --brand-tint: #f7ebd6; /* the "now" row highlight */
-  --on-brand: #2a3a33; /* 4.85:1 on honey. NEVER white on honey */
+  /* ---- Logo: honey stays in the mark only (owner, Dec 2026: "the mustard is a lot"). ---- */
+  --logo: #d39a4a;
+
+  /* ---- Accent: blush rose, matching the @hellodomela pink lane. Ink text on it. ---- */
+  --brand: #f0c4cd; /* light rose: buttons, selected chips, markers */
+  --brand-edge: #c0627a; /* rose: button edge, progress fill, focus ring */
+  --brand-deep: #8f3f55; /* 6.2:1 on linen. Rose as small text or links */
+  --brand-tint: #f3e3e6; /* blush: the "now" row highlight, hover */
+  --on-brand: #2a3a33; /* 7.7:1 on light rose. Never white on pink */
 
   /* ---- Status ---- */
   --done: #3f6b4a; /* 5.47:1 on linen. Done state only */
@@ -113,9 +117,11 @@
   --ink: #eee8dc;
   --ink-muted: #a3ada6;
 
-  --brand: #e0a863;
-  --brand-deep: #e0a863;
-  --brand-tint: #33291c;
+  --logo: #e0a863;
+  --brand: #e8a9b6;
+  --brand-edge: #e8a9b6;
+  --brand-deep: #e8a9b6;
+  --brand-tint: #3a2629;
   --on-brand: #1a201d;
 
   --done: #7fb98c;

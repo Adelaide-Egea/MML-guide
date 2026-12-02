@@ -12,11 +12,35 @@ import {
 } from '@mml/core';
 import { Badge } from '../components/Chrome.tsx';
 import { Mark } from '../components/Mark.tsx';
+import { ART_BG, ChildArt, HomeArt, PetArt, PhoneArt, SuitcaseArt } from '../components/Art.tsx';
+import { GuidePreview } from '../components/GuidePreview.tsx';
 import { KIND_HINT, KIND_LABEL, useActions, useAppState } from '../lib/store.ts';
 import { loadSample } from '../lib/sample.ts';
 import { track } from '../lib/trial.ts';
 
 const KINDS: readonly SubjectKind[] = ['child', 'pet', 'place'];
+
+/** Friendly tiles for the first question. A drawing plus a word, never colour alone. */
+const KIND_TILE: Record<
+  SubjectKind,
+  { Art: (p: { size?: number }) => React.JSX.Element; label: string; bg: string }
+> = {
+  child: { Art: ChildArt, label: 'A child', bg: ART_BG.blush },
+  pet: { Art: PetArt, label: 'A pet', bg: ART_BG.blue },
+  place: { Art: HomeArt, label: 'The home', bg: ART_BG.sage },
+};
+
+/** The readiness gaps come from core as short codes; parents see plain words. */
+function gapLabel(gap: string): string {
+  if (gap === 'No emergency number') return 'Add an emergency contact';
+  if (gap === 'Country blank') return 'Pick your country (for 999 / 112)';
+  if (gap === 'Bedtime blank') return 'Add bedtime';
+  if (gap === 'Caregiver name blank') return 'Say who it is for';
+  const [name, rest] = gap.split(':').map((part) => part.trim());
+  if (rest === 'allergies blank') return `${name}: allergies (or “none”)`;
+  if (rest === 'emergency blank') return `${name}: what to do in an emergency`;
+  return gap;
+}
 
 export default function Home() {
   const { household, handovers, trips, sampleId } = useAppState();
@@ -38,11 +62,74 @@ export default function Home() {
     setAdding(null);
   }
 
+  function showExample() {
+    const { household: sample, handover, presets, trips: sampleTrips } = loadSample();
+    actions.addSample(sample, handover, presets, sampleTrips);
+    track('sample');
+  }
+
   /** Leave the example in one tap: new blank household, sample gone from the list. */
   function startYourOwn() {
     actions.addHousehold('');
     setSwitching(false);
   }
+
+  const addForm =
+    adding === null ? null : (
+      <form className="card stack" onSubmit={add} style={{ marginTop: 'var(--space-3)' }}>
+        <div className="field">
+          <label htmlFor="new-name">
+            {adding === 'place' ? 'What do you call it?' : 'Their name'}
+          </label>
+          <span className="hint">{KIND_HINT[adding]}</span>
+          <input
+            id="new-name"
+            className="input"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={adding === 'place' ? 'The flat' : adding === 'pet' ? 'Pomme' : 'Léa'}
+            autoFocus
+          />
+        </div>
+        <div className="row">
+          <button type="submit" className="btn" disabled={!name.trim()}>
+            Add
+          </button>
+          <button
+            type="button"
+            className="btn btn-quiet"
+            onClick={() => {
+              setAdding(null);
+              setName('');
+            }}
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    );
+
+  const tiles = (compact: boolean) => (
+    <div className={compact ? 'kind-tiles compact' : 'kind-tiles'}>
+      {KINDS.map((kind) => (
+        <button
+          key={kind}
+          type="button"
+          className="kind-tile"
+          aria-pressed={adding === kind}
+          onClick={() => setAdding(kind)}
+        >
+          <span className="kind-tile-icon" style={{ background: KIND_TILE[kind].bg }} aria-hidden="true">
+            {(() => {
+              const Art = KIND_TILE[kind].Art;
+              return <Art size={compact ? 26 : 50} />;
+            })()}
+          </span>
+          {compact ? `+ ${KIND_LABEL[kind]}` : KIND_TILE[kind].label}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <main className="shell">
@@ -50,16 +137,16 @@ export default function Home() {
         <Mark size={30} />
         {/* Always here, even with one household. It is how you find out you can have
             a second, and it is the only way back into the sample once you have left
-            it. Hiding it until it looked useful made both of those unreachable. */}
+            it. */}
         <button
           type="button"
           className="house-switch"
           onClick={() => setSwitching((open) => !open)}
           aria-expanded={switching}
           aria-haspopup="listbox"
-          aria-label={`Household: ${household.name || 'This household'}. Change household.`}
+          aria-label={`Household: ${household.name || 'My home'}. Change household.`}
         >
-          <span>{household.name || 'This household'}</span>
+          <span>{household.name || 'My home'}</span>
           <span aria-hidden="true">⌄</span>
         </button>
       </div>
@@ -68,183 +155,158 @@ export default function Home() {
         <HouseSwitcher
           onDone={() => setSwitching(false)}
           onSample={() => {
-            const { household: sample, handover, presets, trips: sampleTrips } = loadSample();
-            actions.addSample(sample, handover, presets, sampleTrips);
-            track('sample');
+            showExample();
             setSwitching(false);
           }}
         />
       )}
 
-      <Readiness />
-
       {isSample && (
-        <p className="muted" style={{ marginBottom: 'var(--space-5)' }}>
-          This is an example, not one of your households — look around, then start yours.{' '}
-          <button
-            type="button"
-            className="btn btn-quiet btn-inline"
-            style={{ textDecoration: 'underline' }}
-            onClick={startYourOwn}
-          >
-            Start your own
-          </button>
-          {' or '}
-          <button
-            type="button"
-            className="btn btn-quiet btn-inline"
-            style={{ textDecoration: 'underline' }}
-            onClick={() => actions.removeSample()}
-          >
-            Remove example
-          </button>
-        </p>
-      )}
-
-      <section className="stack">
-        <h2 className="eyebrow">Who is here</h2>
-        {household.subjects.length > 0 && (
-          <div className="card rows">
-            {household.subjects.map((subject) => (
-              <Link
-                key={subject.id}
-                href={`/subjects/${subject.id}`}
-                className="rows-item row card-link"
-              >
-                <Badge subject={subject} />
-                <span className="grow">
-                  <strong>{subjectLabel(subject)}</strong>
-                  <span className="muted" style={{ display: 'block' }}>
-                    {KIND_LABEL[subject.kind]}, {subject.entries.length}{' '}
-                    {subject.entries.length === 1 ? 'note' : 'notes'}
-                  </span>
-                </span>
-                <span aria-hidden="true" className="muted">
-                  →
-                </span>
-              </Link>
-            ))}
-          </div>
-        )}
-
-        {adding === null ? (
-          <div className="chips">
-            {KINDS.map((kind) => (
-              <button key={kind} type="button" className="chip" onClick={() => setAdding(kind)}>
-                + {KIND_LABEL[kind]}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <form className="card stack" onSubmit={add}>
-            <div className="field">
-              <label htmlFor="new-name">{KIND_LABEL[adding]} name</label>
-              <span className="hint">{KIND_HINT[adding]}</span>
-              <input
-                id="new-name"
-                className="input"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={adding === 'place' ? 'The flat' : 'Their name'}
-                autoFocus
-              />
-            </div>
-            <div className="row">
-              <button type="submit" className="btn" disabled={!name.trim()}>
-                Add
-              </button>
-              <button
-                type="button"
-                className="btn btn-quiet"
-                onClick={() => {
-                  setAdding(null);
-                  setName('');
-                }}
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        )}
-      </section>
-
-      {!empty && (
-        <section className="stack" style={{ marginTop: 'var(--space-6)' }}>
-          <h2 className="eyebrow">Send to someone</h2>
-          <p className="muted">
-            Pick the visit and who it is for. Your notes fill it in, then you send one link.
+        <div className="example-note">
+          <p>
+            <strong>You are looking at an example.</strong> Tap around, nothing here is yours.
           </p>
-          {guides.length > 0 && (
+          <div className="row-wrap">
+            <button type="button" className="btn" onClick={startYourOwn}>
+              Start my own
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => actions.removeSample()}
+            >
+              Remove example
+            </button>
+          </div>
+        </div>
+      )}
+
+      {empty ? (
+        <>
+          <section className="welcome" style={{ paddingBottom: 'var(--space-5)' }}>
+            <h1 className="display welcome-title">Leave the house without the long text message.</h1>
+            <p>
+              Write the routines once. Send one link to the babysitter, grandparent or pet
+              sitter. No account needed.
+            </p>
+          </section>
+
+          {!sampleId && <GuidePreview />}
+
+          <section style={{ marginTop: 'var(--space-6)' }}>
+            <p className="step-label">Step 1 of 3</p>
+            <h2 className="eyebrow" style={{ marginBottom: 'var(--space-3)' }}>
+              Who are you leaving notes about?
+            </h2>
+            {tiles(false)}
+            {addForm}
+          </section>
+
+          {!sampleId && adding === null && (
+            <p style={{ marginTop: 'var(--space-5)', textAlign: 'center' }}>
+              <button type="button" className="btn btn-quiet" onClick={showExample}>
+                Or look around an example household
+              </button>
+            </p>
+          )}
+        </>
+      ) : (
+        <>
+          <Readiness />
+
+          <section className="stack home-section">
+            <h2 className="eyebrow">Who you are leaving</h2>
             <div className="card rows">
-              {guides.map((handover) => (
+              {household.subjects.map((subject) => (
                 <Link
-                  key={handover.id}
-                  href={`/guide/${handover.id}`}
-                  className="rows-item card-link"
+                  key={subject.id}
+                  href={`/subjects/${subject.id}`}
+                  className="rows-item row card-link"
                 >
-                  <strong>{handover.caregiverName || 'Untitled guide'}</strong>
-                  <span className="muted" style={{ display: 'block' }}>
-                    {handover.caregiverRelationship || 'Caregiver'}
+                  <Badge subject={subject} />
+                  <span className="grow">
+                    <strong>{subjectLabel(subject)}</strong>
+                    <span className="muted" style={{ display: 'block' }}>
+                      {subject.entries.length === 0
+                        ? 'Tap to add notes'
+                        : `${subject.entries.length} ${subject.entries.length === 1 ? 'note' : 'notes'}`}
+                    </span>
+                  </span>
+                  <span aria-hidden="true" className="muted">
+                    →
                   </span>
                 </Link>
               ))}
             </div>
-          )}
-          <Link href="/guide/new" className="btn">
-            {guides.length > 0 ? 'Send to someone new' : 'Send to a caregiver'}
-          </Link>
-          <Link href="/household" className="btn btn-secondary">
-            Contacts and daily routine
-          </Link>
-        </section>
-      )}
+            {tiles(true)}
+            {addForm}
+          </section>
 
-      {!empty && (
-        <section className="stack" style={{ marginTop: 'var(--space-6)' }}>
-          <h2 className="eyebrow">Away</h2>
-          <p className="muted">Packing for trips — part of organising the household.</p>
-          {awayTrips.length > 0 && (
+          <section className="stack home-section">
+            <h2 className="eyebrow">Guides you have sent</h2>
+            {guides.length > 0 ? (
+              <div className="card rows">
+                {guides.map((handover) => (
+                  <Link
+                    key={handover.id}
+                    href={`/guide/${handover.id}`}
+                    className="rows-item row card-link"
+                  >
+                    <span className="grow">
+                      <strong>{handover.caregiverName || 'Untitled guide'}</strong>
+                      <span className="muted" style={{ display: 'block' }}>
+                        {handover.caregiverRelationship || 'Caregiver'}
+                      </span>
+                    </span>
+                    <span aria-hidden="true" className="muted">
+                      →
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <p className="muted">None yet. Your first one takes about two minutes.</p>
+            )}
+          </section>
+
+          <section className="stack home-section">
+            <h2 className="eyebrow">More</h2>
             <div className="card rows">
-              {awayTrips.map((trip) => (
-                <Link key={trip.id} href={`/away/${trip.id}`} className="rows-item card-link">
-                  <strong>{trip.title}</strong>
+              <Link href="/household" className="rows-item row card-link">
+                <span className="kind-tile-icon more-icon" style={{ background: ART_BG.blue }} aria-hidden="true">
+                  <PhoneArt size={30} />
+                </span>
+                <span className="grow">
+                  <strong>Contacts and daily routine</strong>
                   <span className="muted" style={{ display: 'block' }}>
-                    {trip.destinationLabel || trip.startDate}
+                    Numbers, meals, naps, bedtime
                   </span>
-                </Link>
-              ))}
+                </span>
+                <span aria-hidden="true" className="muted">→</span>
+              </Link>
+              <Link href={awayTrips.length > 0 ? `/away/${awayTrips[0]!.id}` : '/away/new'} className="rows-item row card-link">
+                <span className="kind-tile-icon more-icon" style={{ background: ART_BG.sage }} aria-hidden="true">
+                  <SuitcaseArt size={30} />
+                </span>
+                <span className="grow">
+                  <strong>Plan a trip</strong>
+                  <span className="muted" style={{ display: 'block' }}>
+                    {awayTrips.length > 0
+                      ? `${awayTrips[0]!.title}${awayTrips.length > 1 ? ` + ${awayTrips.length - 1} more` : ''}`
+                      : 'A packing list for everyone'}
+                  </span>
+                </span>
+                <span aria-hidden="true" className="muted">→</span>
+              </Link>
             </div>
-          )}
-          <Link href="/away/new" className="btn">
-            Plan a trip
-          </Link>
-        </section>
-      )}
-
-      {empty && !sampleId && (
-        <p className="muted" style={{ marginTop: 'var(--space-6)', textAlign: 'center' }}>
-          Write it once. They can ask it the rest.
-          <br />
-          <br />
-          <button
-            type="button"
-            className="btn btn-secondary"
-            style={{ marginTop: 'var(--space-3)' }}
-            onClick={() => {
-              const { household: sample, handover, presets, trips: sampleTrips } = loadSample();
-              actions.addSample(sample, handover, presets, sampleTrips);
-              track('sample');
-            }}
-          >
-            See an example guide
-          </button>
-        </p>
+          </section>
+        </>
       )}
     </main>
   );
 }
 
-/** Lead with coverage of the latest guide — gaps as chips, not validation errors. */
+/** One clear next step: a progress bar, plain-words to-dos, one main button. */
 function Readiness() {
   const { household, handovers } = useAppState();
   const guides = handovers.filter((h) => h.householdId === household.id);
@@ -271,61 +333,78 @@ function Readiness() {
   );
 
   const coverage = guideCoverage(household, latest ?? draft);
-  const remaining = coverage.total - coverage.covered;
-
-  if (household.subjects.length === 0 || coverage.total === 0) {
-    return (
-      <section className="welcome">
-        <h1 className="display welcome-title">Leave the house without the long text message.</h1>
-        <p>
-          Write the routines once, with photos. Send one link to the babysitter, grandparent or pet
-          sitter. Free, and no account needed.
-        </p>
-      </section>
-    );
-  }
+  const sendHref = latest ? `/guide/${latest.id}` : '/guide/new';
 
   function gapHref(gap: string): string {
     if (gap === 'No emergency number' || gap === 'Country blank' || gap === 'Bedtime blank') {
       return '/household';
     }
-    if (gap === 'Caregiver name blank') {
-      return latest ? `/guide/${latest.id}` : '/guide/new';
-    }
+    if (gap === 'Caregiver name blank') return sendHref;
     const name = gap.split(':')[0]?.trim();
     const subject = household.subjects.find((s) => s.name === name);
     return subject ? `/subjects/${subject.id}` : '/household';
   }
 
+  if (coverage.total === 0) {
+    return (
+      <section className="welcome readiness">
+        <h1 className="display">Ready when you are</h1>
+        <Link href={sendHref} className="btn" style={{ marginTop: 'var(--space-4)' }}>
+          Create a guide to send
+        </Link>
+      </section>
+    );
+  }
+
+  // "Who it is for" is answered inside the send flow, so it is not a chore here.
+  const todos = coverage.gaps.filter((g) => g !== 'Caregiver name blank');
+  const total = coverage.total - 1; // the caregiver-name tick is always one of them
+  const done = Math.max(0, total - todos.length);
+  const pct = total > 0 ? Math.round((done / total) * 100) : 100;
+
   return (
-    <section className="welcome readiness">
+    <section className="welcome readiness" style={{ paddingBottom: 'var(--space-4)' }}>
+      <p className="step-label">{todos.length > 0 ? 'Step 2 of 3' : 'Step 3 of 3'}</p>
       <h1 className="display">
-        {coverage.covered} of {coverage.total} things covered
+        {todos.length === 0
+          ? 'Ready to send'
+          : todos.length === 1
+            ? 'One thing left'
+            : `${todos.length} quick things left`}
       </h1>
-      {coverage.gaps.length > 0 ? (
-        <div className="readiness-gaps">
-          {coverage.gaps.map((gap) => (
-            <Link key={gap} href={gapHref(gap)} className="readiness-chip">
-              {gap}
+      <div
+        className="progress"
+        role="progressbar"
+        aria-valuenow={pct}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label={`${done} of ${total} done`}
+      >
+        <span style={{ width: `${pct}%` }} />
+      </div>
+
+      {todos.length > 0 && (
+        <div className="card todo-list" style={{ marginBottom: 'var(--space-4)' }}>
+          {todos.map((gap) => (
+            <Link key={gap} href={gapHref(gap)} className="todo-item">
+              <span className="todo-circle" aria-hidden="true" />
+              <span className="grow">{gapLabel(gap)}</span>
+              <span aria-hidden="true" className="muted">
+                →
+              </span>
             </Link>
           ))}
         </div>
-      ) : (
-        <p className="muted">Ready to send.</p>
       )}
-      <div className="row-wrap" style={{ marginTop: 'var(--space-4)' }}>
-        {remaining > 0 ? (
-          <Link href={gapHref(coverage.gaps[0]!)} className="btn">
-            Fill the {remaining} gap{remaining === 1 ? '' : 's'}
-          </Link>
-        ) : null}
-        <Link
-          href={latest ? `/guide/${latest.id}` : '/guide/new'}
-          className={remaining > 0 ? 'btn btn-secondary' : 'btn'}
-        >
-          Send
-        </Link>
-      </div>
+
+      <Link href={sendHref} className={todos.length > 0 ? 'btn btn-secondary' : 'btn'}>
+        {latest ? `Send ${latest.caregiverName ? `to ${latest.caregiverName}` : 'the guide'}` : 'Send to someone'}
+      </Link>
+      {todos.length > 0 && (
+        <p className="muted" style={{ marginTop: 'var(--space-2)', textAlign: 'center' }}>
+          You can send now and fill these in later.
+        </p>
+      )}
     </section>
   );
 }

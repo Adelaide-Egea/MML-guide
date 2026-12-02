@@ -25,6 +25,7 @@ import {
 } from '@mml/core';
 import { LanguageToggle } from '../../components/LanguageToggle.tsx';
 import { MediaThumb } from '../../components/MediaField.tsx';
+import { PrintSheet } from '../../components/PrintSheet.tsx';
 import { identityPair } from '../../lib/identity.ts';
 import {
   loadCaregiverShareId,
@@ -165,8 +166,6 @@ export default function CaregiverPage() {
   const inFocus = (b: GuideBlock) =>
     focus === 'all' || b.subjectId === focus || b.subjectId === undefined;
   const notes = guide.blocks.filter((b) => !b.critical && inFocus(b) && (b.body || b.media.length));
-  const photoNotes = notes.filter((b) => b.media.length > 0);
-  const textNotes = notes.filter((b) => b.media.length === 0 && b.body);
   const hasRecaps = notes.some((b) => Boolean(b.recap?.trim()));
   const routine = guide.routine.filter(
     (r) => focus === 'all' || r.appliesTo === focus || r.appliesTo === 'all',
@@ -191,6 +190,13 @@ export default function CaregiverPage() {
 
   return (
     <main className="shell hotel" lang={language}>
+      <PrintSheet
+        guide={guide}
+        household={household}
+        handover={{ ...handover, language }}
+        subjects={subjects}
+        chrome={chrome}
+      />
       <header className="hotel-top">
         <ScenarioChip chrome={chrome} handover={handover} tint={tint} />
         <LanguageToggle value={language} onChange={setLanguage} compact />
@@ -257,22 +263,12 @@ export default function CaregiverPage() {
         />
       )}
 
-      {photoNotes.length > 0 && (
-        <section className="hotel-photos">
-          {photoNotes.map((block) => (
-            <article key={block.id} className="hotel-photo-note">
-              {block.media.slice(0, 1).map((m) => (
-                <MediaThumb key={m.id} media={m} />
-              ))}
-              <h3>{localizeGuideHeading(block.heading, chrome)}</h3>
-              <NoteBody block={block} mode={hasRecaps ? notesMode : 'full'} />
-            </article>
-          ))}
-        </section>
-      )}
-
-      {textNotes.length > 0 && (
-        <section className="hotel-notes">
+      {notes.length > 0 && (
+        <section className="topics">
+          <div className="topics-head">
+            <h2>{chrome.goodToKnow ?? 'Good to know'}</h2>
+            <p className="muted">{chrome.tapATopic ?? 'Tap a topic when you need it.'}</p>
+          </div>
           {hasRecaps ? (
             <div className="hotel-notes-mode" role="group" aria-label="Notes display">
               <button
@@ -293,12 +289,67 @@ export default function CaregiverPage() {
               </button>
             </div>
           ) : null}
-          {textNotes.map((block) => (
-            <article key={block.id} className="hotel-note">
-              <h3>{localizeGuideHeading(block.heading, chrome)}</h3>
-              <NoteBody block={block} mode={hasRecaps ? notesMode : 'full'} />
-            </article>
-          ))}
+          {[...subjects, null].map((subject) => {
+            const mine = notes.filter((b) =>
+              subject ? b.subjectId === subject.id : !b.subjectId,
+            );
+            if (mine.length === 0) return null;
+            const pair = subject ? identityPair(subject.identity.colourToken) : null;
+            return (
+              <div key={subject?.id ?? 'other'} className="topic-group">
+                {subject && pair ? (
+                  <div className="topic-person">
+                    <span
+                      className="topic-badge"
+                      style={{ background: `var(${pair.tint})`, color: `var(${pair.ink})` }}
+                      aria-hidden="true"
+                    >
+                      {subject.identity.symbol}
+                    </span>
+                    <strong>{subject.name}</strong>
+                    {subject.descriptor ? (
+                      <span className="muted">{subject.descriptor}</span>
+                    ) : null}
+                  </div>
+                ) : null}
+                <div className="card rows">
+                  {mine.map((block) => {
+                    const full = localizeGuideHeading(block.heading, chrome);
+                    const title = block.subjectId
+                      ? full.split(' — ').slice(1).join(' — ') || full
+                      : full;
+                    const preview = (block.recap?.trim() || block.body || '')
+                      .replace(/\s+/g, ' ')
+                      .slice(0, 60);
+                    return (
+                      <details key={block.id} className="topic rows-item">
+                        <summary>
+                          <span className="grow">
+                            <strong>{title}</strong>
+                            {preview ? (
+                              <span className="topic-preview">
+                                {preview}
+                                {preview.length >= 60 ? '…' : ''}
+                              </span>
+                            ) : null}
+                          </span>
+                          <span className="topic-chevron" aria-hidden="true">
+                            ⌄
+                          </span>
+                        </summary>
+                        <div className="topic-body">
+                          <NoteBody block={block} mode={hasRecaps ? notesMode : 'full'} />
+                          {block.media.map((m) => (
+                            <MediaThumb key={m.id} media={m} />
+                          ))}
+                        </div>
+                      </details>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
         </section>
       )}
 
