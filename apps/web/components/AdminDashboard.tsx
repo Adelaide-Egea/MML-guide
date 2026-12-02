@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { EVENT_LABELS, USAGE_EVENTS, type UsageStats, type UserCounts } from '../lib/usage.ts';
+import { SOURCE_LABELS } from '../lib/source.ts';
 
 /** The private usage dashboard. Pure presentation: /admin fetches the stats. */
 export function AdminDashboard({ stats }: { stats: UsageStats }) {
@@ -58,6 +59,43 @@ export function AdminDashboard({ stats }: { stats: UsageStats }) {
         <h2>People each day</h2>
         <p className="muted">Unique devices per day, last 30 days. Hover a day for numbers.</p>
         <PeopleChart stats={stats} />
+      </section>
+
+      <section className="admin-card">
+        <h2>Where parents come from</h2>
+        <p className="muted">
+          Last 30 days, by where each phone first found Domela. Put{' '}
+          <code>domela.app/?utm_source=instagram</code> in your Instagram link in bio so every tap is
+          counted as Instagram. Visits and pages are also in Vercel → Analytics.
+        </p>
+        {stats.sources.length === 0 ? (
+          <p className="admin-empty">No visits with a source yet. They start from this update.</p>
+        ) : (
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th scope="col">Came from</th>
+                  <th scope="col">Parents</th>
+                  <th scope="col">Looked at example</th>
+                  <th scope="col">Guides created</th>
+                  <th scope="col">Links sent</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stats.sources.map((row) => (
+                  <tr key={row.source}>
+                    <th scope="row">{SOURCE_LABELS[row.source]}</th>
+                    <td>{row.people}</td>
+                    <td>{row.events.sample ?? 0}</td>
+                    <td>{row.events.guide_created ?? 0}</td>
+                    <td>{row.events.share ?? 0}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       <section className="admin-card">

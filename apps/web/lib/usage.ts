@@ -7,12 +7,15 @@
  *  - the tester code from a ?trial= link, if there was one
  *  - for caregiver opens only: the guide's random id, so we can tell whether the
  *    same guide was opened on more than one day
+ *  - for parents only: where that browser first came from, as a coarse bucket
+ *    ("instagram", "search", "direct"… see lib/source.ts)
  *
  *  Never: names, guide text, photos, Ask questions, IP addresses.
  *  Days are UTC. Daily keys expire after ~13 months.
  */
 
 import type { Command, UsageStore } from './usage-store.ts';
+import { isSource, SOURCES, type Source } from './source.ts';
 
 export const USAGE_EVENTS = [
   'open',
@@ -51,6 +54,7 @@ export interface UsageInput {
   readonly device: string | null;
   readonly trial: string | null;
   readonly ref: string | null;
+  readonly source: Source | null;
 }
 
 /** Validates an untrusted beacon body. Returns null for anything malformed. */
@@ -78,6 +82,7 @@ export function parseUsageInput(body: unknown): UsageInput | null {
     device: pick(b.device, DEVICE),
     trial: pick(b.trial, TOKEN),
     ref: event === 'caregiver_open' ? pick(b.ref, TOKEN) : null,
+    source: role === 'parent' && event !== 'caregiver_open' && isSource(b.source) ? b.source : null,
   };
 }
 
@@ -116,6 +121,18 @@ export async function recordUsage(store: UsageStore, input: UsageInput, now = ne
     );
     if (input.device) cmds.push(['PFADD', `tru:${input.trial}`, input.device]);
   }
+  if (input.source) {
+    cmds.push(
+      ['HINCRBY', `es:${day}:${input.source}`, input.event, 1],
+      ['EXPIRE', `es:${day}:${input.source}`, DAY_TTL_SECONDS],
+    );
+    if (input.device) {
+      cmds.push(
+        ['PFADD', `su:${day}:${input.source}`, input.device],
+        ['EXPIRE', `su:${day}:${input.source}`, DAY_TTL_SECONDS],
+      );
+    }
+  }
   if (input.event === 'caregiver_open' && input.ref) {
     cmds.push(['SADD', 'corefs', input.ref], ['SADD', `cod:${input.ref}`, day]);
   }
@@ -146,6 +163,13 @@ export interface TrialRow {
   readonly lastSeen: string | null;
 }
 
+export interface SourceRow {
+  readonly source: Source;
+  /** Parents (devices) from this source in the 30-day window. */
+  readonly people: number;
+  readonly events: Partial<Record<UsageEvent, number>>;
+}
+
 export interface UsageStats {
   readonly durable: boolean;
   readonly generatedAt: string;
@@ -158,6 +182,8 @@ export interface UsageStats {
   readonly guidesOpened: number;
   readonly guidesReopened: number;
   readonly trials: readonly TrialRow[];
+  /** Parents by where they first came from, last 30 days, busiest first. Empty sources left out. */
+  readonly sources: readonly SourceRow[];
 }
 
 function pairs(value: unknown): Record<string, string> {
@@ -228,6 +254,8 @@ export async function readUsageStats(store: UsageStore, now = new Date()): Promi
       ['PFCOUNT', `tru:${code}`],
     ]),
     ...refs.map((ref): Command => ['SCARD', `cod:${ref}`]),
+    ...SOURCES.map((source): Command => ['PFCOUNT', ...days.map((d) => `su:${d}:${source}`)]),
+    ...SOURCES.flatMap((source) => days.map((d): Command => ['HGETALL', `es:${d}:${source}`])),
   ];
   const r2 = await store.pipeline(second);
 
@@ -240,7 +268,20 @@ export async function readUsageStats(store: UsageStore, now = new Date()): Promi
   }));
   trials.sort((a, b) => (b.lastSeen ?? '').localeCompare(a.lastSeen ?? ''));
 
-  const openDays = r2.slice(trialCodes.length * 2).map(num);
+  let j = trialCodes.length * 2;
+  const openDays = r2.slice(j, (j += refs.length)).map(num);
+  const sourcePeople = r2.slice(j, (j += SOURCES.length)).map(num);
+  const sources: SourceRow[] = SOURCES.map((source, s) => {
+    const events: Partial<Record<UsageEvent, number>> = {};
+    for (let d = 0; d < days.length; d++) {
+      for (const [event, count] of Object.entries(eventCounts(r2[j + s * days.length + d]))) {
+        events[event as UsageEvent] = (events[event as UsageEvent] ?? 0) + (count ?? 0);
+      }
+    }
+    return { source, people: sourcePeople[s]!, events };
+  })
+    .filter((row) => row.people > 0 || Object.keys(row.events).length > 0)
+    .sort((a, b) => b.people - a.people);
 
   const totals30: Partial<Record<UsageEvent, number>> = {};
   for (const row of dayRows) {
@@ -260,5 +301,6 @@ export async function readUsageStats(store: UsageStore, now = new Date()): Promi
     guidesOpened: openDays.filter((d) => d >= 1).length,
     guidesReopened: openDays.filter((d) => d >= 2).length,
     trials,
+    sources,
   };
 }

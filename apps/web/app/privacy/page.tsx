@@ -45,7 +45,15 @@ export default function PrivacyPage() {
           <li>
             We count anonymous usage so we know the app works: which screens are opened and when a
             guide is created or sent. Each browser gets a random number instead of a name. We never
-            send names, guide text, photos or questions with these counts.
+            send names, guide text, photos or questions with these counts. We also note, as one
+            word, where this browser first came from (for example Instagram, a search engine or
+            typed in), so we know which posts help people find Domela.
+          </li>
+          <li>
+            We use Vercel Web Analytics to count visits: which page, which website or app sent you,
+            your country and type of device. It uses no cookies, does not keep your IP address and
+            does not build a profile of you. Links to your guides are counted without their private
+            id. You can stop all counting by blocking or clearing site data for this site.
           </li>
           <li>No uploading of photos or guide text to Domela servers in ordinary use.</li>
           <li>

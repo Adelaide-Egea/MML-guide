@@ -3,6 +3,7 @@ import { Figtree, Fraunces } from 'next/font/google';
 import './globals.css';
 import { SiteFooter } from '../components/SiteFooter.tsx';
 import { TrialBeacon } from '../components/TrialBeacon.tsx';
+import { WebAnalytics } from '../components/WebAnalytics.tsx';
 
 const display = Fraunces({
   subsets: ['latin'],
@@ -65,6 +66,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <TrialBeacon />
         <div id="content">{children}</div>
         <SiteFooter />
+        <WebAnalytics />
       </body>
     </html>
   );
