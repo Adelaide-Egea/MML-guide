@@ -2125,3 +2125,32 @@ a.routine-item {
   margin: 0;
   white-space: pre-line;
 }
+
+/* ── Caregiver: one-off jobs under the day ───────────────────────────────── */
+
+.once-list {
+  margin-top: var(--space-5);
+}
+
+.once-list h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--text-lg);
+  margin: 0 0 var(--space-2);
+}
+
+.once-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  cursor: pointer;
+}
+
+.once-item .hotel-detail {
+  display: block;
+}
+
+.once-item input:checked + span strong {
+  text-decoration: line-through;
+  color: var(--ink-muted);
+}

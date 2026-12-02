@@ -56,6 +56,8 @@ export interface ChromeCopy {
   /** Caregiver view: heading over the notes, grouped by person. Optional; English fallback. */
   readonly goodToKnow?: string;
   readonly tapATopic?: string;
+  /** Caregiver timeline: heading over jobs that have no time. Optional; English fallback. */
+  readonly onceOrWhenNeeded?: string;
   /** Suffix after "Name — …" on safety fact headings. */
   readonly allergies: string;
   readonly medication: string;
@@ -306,6 +308,7 @@ const EN: ChromeCopy = {
 const FR: ChromeCopy = {
   goodToKnow: 'Bon à savoir',
   tapATopic: 'Touchez un sujet quand vous en avez besoin.',
+  onceOrWhenNeeded: 'Une fois, ou si besoin',
   languageHint:
     'Boutons et libellés en anglais ou en français. Allergies, contacts et notes restent exactement comme le parent les a écrits — Ask répond dans cette langue.',
   askAboutAnything: 'Poser une question',
