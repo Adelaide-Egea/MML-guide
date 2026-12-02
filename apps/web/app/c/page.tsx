@@ -710,9 +710,12 @@ function Timeline({
     );
   }
 
-  const timed = mergeRoutineRows(items)
-    .map((row) => ({ ...row, mins: parseTime(row.item.time) }))
-    .sort((a, b) => (a.mins ?? 9999) - (b.mins ?? 9999));
+  const rows = mergeRoutineRows(items).map((row) => ({ ...row, mins: parseTime(row.item.time) }));
+  // One-off jobs (bins on Tuesday, plants on Saturday) have no clock time. In the
+  // hour-by-hour list they showed as "—" and read like a missing time, so they
+  // get their own short list under the day, the same as on the printed sheet.
+  const timed = rows.filter((r) => r.mins !== null).sort((a, b) => a.mins! - b.mins!);
+  const untimed = rows.filter((r) => r.mins === null);
 
   // Highlight every row at the current clock slot — two 10:00 snacks (before merge)
   // or two different kinds at the same minute must both read as "now", not only the
@@ -763,6 +766,76 @@ function Timeline({
           </div>
         );
       })}
+      {untimed.length > 0 && (
+        <OnceList chrome={chrome} rows={untimed} subjects={subjects} focus={focus} />
+      )}
     </section>
+  );
+}
+
+/** Jobs without a time, as a tick list. Ticks stay on this phone for the stay. */
+function OnceList({
+  chrome,
+  rows,
+  subjects,
+  focus,
+}: {
+  chrome: ChromeCopy;
+  rows: readonly { item: RoutineItem; appliesToIds: readonly string[] }[];
+  subjects: readonly CareSubject[];
+  focus: string;
+}) {
+  const [done, setDone] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem('domela.once-done');
+      if (raw) setDone(JSON.parse(raw) as Record<string, boolean>);
+    } catch {
+      // Ticks are a convenience; the list still works without them.
+    }
+  }, []);
+
+  function toggle(id: string) {
+    setDone((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      try {
+        window.localStorage.setItem('domela.once-done', JSON.stringify(next));
+      } catch {
+        // Ignore: private mode or storage full.
+      }
+      return next;
+    });
+  }
+
+  return (
+    <div className="once-list">
+      <h3>{chrome.onceOrWhenNeeded ?? 'Once, or when needed'}</h3>
+      <div className="card rows">
+        {rows.map(({ item, appliesToIds }) => {
+          const key = appliesToIds.join('-') + ':' + item.id;
+          const names =
+            focus === 'all' && !appliesToIds.includes('all')
+              ? appliesToIds
+                  .map((id) => subjects.find((s) => s.id === id)?.name)
+                  .filter((n): n is string => Boolean(n))
+              : [];
+          return (
+            <label key={key} className="rows-item once-item">
+              <input type="checkbox" checked={Boolean(done[key])} onChange={() => toggle(key)} />
+              <span className="grow">
+                <strong>{routineItemLabel(item, chrome.routineKinds)}</strong>
+                {names.length > 0 && (
+                  <span className="hotel-detail">{chrome.forNames(names)}</span>
+                )}
+                {item.product && (
+                  <span className="hotel-detail">{chrome.useProduct(item.product)}</span>
+                )}
+                {item.notes && <span className="hotel-detail">{item.notes}</span>}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </div>
   );
 }
