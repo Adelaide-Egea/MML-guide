@@ -1873,3 +1873,255 @@ a.routine-item {
 .identity-more > summary::-webkit-details-marker {
   display: none;
 }
+
+.more-icon {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+
+/* ── "What they get" preview on the first screen ─────────────────────────── */
+
+.preview-card {
+  display: grid;
+  grid-template-columns: 1fr 138px;
+  gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--brand);
+  background: var(--brand-tint);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  font: inherit;
+}
+
+.preview-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.preview-kicker {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--brand-deep);
+}
+
+.preview-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--text-lg);
+  line-height: 1.2;
+}
+
+.preview-points {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--text-sm);
+}
+
+.preview-points i {
+  font-style: normal;
+  color: var(--brand-deep);
+  font-weight: 700;
+}
+
+.preview-open {
+  margin-top: var(--space-1);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.preview-phone {
+  display: block;
+  width: 138px;
+  padding: 6px;
+  border-radius: 24px;
+  background: #8fadcb;
+  transform: rotate(3deg);
+  margin: 4px 4px -40px 0;
+  animation: preview-float 4s ease-in-out infinite;
+}
+
+@keyframes preview-float {
+  0%, 100% { transform: rotate(3deg) translateY(0); }
+  50% { transform: rotate(2deg) translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview-phone { animation: none; }
+}
+
+.pp-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 8px 46px;
+  border-radius: 19px;
+  background: #f6f1e9;
+  font-size: 9px;
+  line-height: 1.25;
+  color: #2a3a33;
+}
+
+.pp-chip {
+  align-self: flex-start;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #cfdfee;
+  font-size: 8px;
+}
+
+.pp-hello {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.pp-safety {
+  padding: 4px 5px;
+  border-radius: 6px;
+  background: #f7e8e4;
+  color: #9e3a2f;
+  font-weight: 600;
+}
+
+.pp-row {
+  display: flex;
+  gap: 6px;
+  padding: 2px 4px;
+  border-radius: 5px;
+}
+
+.pp-row b {
+  font-weight: 600;
+  color: #66706a;
+  min-width: 26px;
+}
+
+.pp-now {
+  background: #f3e3e6;
+}
+
+.pp-now b {
+  color: #8f3f55;
+}
+
+.pp-ask {
+  margin-top: 3px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #e6dccb;
+  color: #66706a;
+  font-size: 8px;
+}
+
+.media-missing {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+
+/* ── Caregiver: notes grouped by person, opened one topic at a time ──────── */
+
+.topics {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+
+.topics-head h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--text-xl);
+  margin: 0 0 2px;
+}
+
+.topic-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.topic-person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.topic-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 13px;
+}
+
+.topic {
+  padding: 0;
+}
+
+.topic > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+  list-style: none;
+}
+
+.topic > summary::-webkit-details-marker {
+  display: none;
+}
+
+.topic-preview {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topic[open] .topic-preview {
+  display: none;
+}
+
+.topic-chevron {
+  color: var(--ink-muted);
+  transition: transform 0.15s ease;
+}
+
+.topic[open] .topic-chevron {
+  transform: rotate(180deg);
+}
+
+.topic[open] > summary {
+  background: var(--brand-tint);
+}
+
+.topic-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  font-size: var(--text-read);
+  line-height: 1.55;
+}
+
+.topic-body p {
+  margin: 0;
+  white-space: pre-line;
+}

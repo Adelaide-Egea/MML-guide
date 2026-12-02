@@ -1,12 +1,38 @@
 'use client';
 
 import type { Media } from '@mml/core';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { newId } from '../lib/ids.ts';
-import { deleteBlob, putBlob, readVideoDuration, useMediaUrl } from '../lib/media.ts';
+import { deleteBlob, getBlob, putBlob, readVideoDuration, useMediaUrl } from '../lib/media.ts';
 
 export function MediaThumb({ media }: { media: Media }) {
   const url = useMediaUrl(media.key);
+  // A link sent without photos still lists them. An empty grey frame reads as
+  // "broken"; the caption on its own is useful, so show that instead.
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    let live = true;
+    setMissing(false);
+    void getBlob(media.key)
+      .then((blob) => {
+        if (live && !blob) setMissing(true);
+      })
+      .catch(() => {
+        if (live) setMissing(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [media.key]);
+
+  if (missing && url === null) {
+    return media.caption ? (
+      <p className="media-missing">
+        Photo: {media.caption}
+      </p>
+    ) : null;
+  }
+
   return (
     <figure className="media-item" style={{ margin: 0 }}>
       <div className="photo-mount">

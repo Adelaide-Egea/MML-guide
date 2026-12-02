@@ -12,17 +12,22 @@ import {
 } from '@mml/core';
 import { Badge } from '../components/Chrome.tsx';
 import { Mark } from '../components/Mark.tsx';
+import { ART_BG, ChildArt, HomeArt, PetArt, PhoneArt, SuitcaseArt } from '../components/Art.tsx';
+import { GuidePreview } from '../components/GuidePreview.tsx';
 import { KIND_HINT, KIND_LABEL, useActions, useAppState } from '../lib/store.ts';
 import { loadSample } from '../lib/sample.ts';
 import { track } from '../lib/trial.ts';
 
 const KINDS: readonly SubjectKind[] = ['child', 'pet', 'place'];
 
-/** Friendly tiles for the first question. Emoji plus a word, never colour alone. */
-const KIND_TILE: Record<SubjectKind, { icon: string; label: string; bg: string }> = {
-  child: { icon: '👶', label: 'A child', bg: 'var(--brand-tint)' },
-  pet: { icon: '🐶', label: 'A pet', bg: 'var(--id-dusk)' },
-  place: { icon: '🏠', label: 'The home', bg: 'var(--id-sage)' },
+/** Friendly tiles for the first question. A drawing plus a word, never colour alone. */
+const KIND_TILE: Record<
+  SubjectKind,
+  { Art: (p: { size?: number }) => React.JSX.Element; label: string; bg: string }
+> = {
+  child: { Art: ChildArt, label: 'A child', bg: ART_BG.blush },
+  pet: { Art: PetArt, label: 'A pet', bg: ART_BG.blue },
+  place: { Art: HomeArt, label: 'The home', bg: ART_BG.sage },
 };
 
 /** The readiness gaps come from core as short codes; parents see plain words. */
@@ -115,7 +120,10 @@ export default function Home() {
           onClick={() => setAdding(kind)}
         >
           <span className="kind-tile-icon" style={{ background: KIND_TILE[kind].bg }} aria-hidden="true">
-            {KIND_TILE[kind].icon}
+            {(() => {
+              const Art = KIND_TILE[kind].Art;
+              return <Art size={compact ? 26 : 50} />;
+            })()}
           </span>
           {compact ? `+ ${KIND_LABEL[kind]}` : KIND_TILE[kind].label}
         </button>
@@ -183,7 +191,9 @@ export default function Home() {
             </p>
           </section>
 
-          <section>
+          {!sampleId && <GuidePreview />}
+
+          <section style={{ marginTop: 'var(--space-6)' }}>
             <p className="step-label">Step 1 of 3</p>
             <h2 className="eyebrow" style={{ marginBottom: 'var(--space-3)' }}>
               Who are you leaving notes about?
@@ -193,11 +203,11 @@ export default function Home() {
           </section>
 
           {!sampleId && adding === null && (
-            <div style={{ marginTop: 'var(--space-6)' }}>
-              <button type="button" className="btn btn-secondary" onClick={showExample}>
-                Just looking? See an example
+            <p style={{ marginTop: 'var(--space-5)', textAlign: 'center' }}>
+              <button type="button" className="btn btn-quiet" onClick={showExample}>
+                Or look around an example household
               </button>
-            </div>
+            </p>
           )}
         </>
       ) : (
@@ -263,8 +273,8 @@ export default function Home() {
             <h2 className="eyebrow">More</h2>
             <div className="card rows">
               <Link href="/household" className="rows-item row card-link">
-                <span className="kind-tile-icon" style={{ width: 40, height: 40, fontSize: 20, background: 'var(--id-dusk)' }} aria-hidden="true">
-                  📞
+                <span className="kind-tile-icon more-icon" style={{ background: ART_BG.blue }} aria-hidden="true">
+                  <PhoneArt size={30} />
                 </span>
                 <span className="grow">
                   <strong>Contacts and daily routine</strong>
@@ -275,8 +285,8 @@ export default function Home() {
                 <span aria-hidden="true" className="muted">→</span>
               </Link>
               <Link href={awayTrips.length > 0 ? `/away/${awayTrips[0]!.id}` : '/away/new'} className="rows-item row card-link">
-                <span className="kind-tile-icon" style={{ width: 40, height: 40, fontSize: 20, background: 'var(--id-sage)' }} aria-hidden="true">
-                  🧳
+                <span className="kind-tile-icon more-icon" style={{ background: ART_BG.sage }} aria-hidden="true">
+                  <SuitcaseArt size={30} />
                 </span>
                 <span className="grow">
                   <strong>Plan a trip</strong>

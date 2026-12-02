@@ -20,6 +20,7 @@ import { LanguageToggle } from '../../../components/LanguageToggle.tsx';
 import { BulletRecapEditor } from '../../../components/BulletRecapEditor.tsx';
 import { MediaThumb } from '../../../components/MediaField.tsx';
 import { PrintFooter, PrintMasthead } from '../../../components/PrintChrome.tsx';
+import { PrintSheet } from '../../../components/PrintSheet.tsx';
 import { buildShareUrl } from '../../../lib/share.ts';
 import {
   caregiverMessage,
@@ -144,6 +145,13 @@ export default function GuidePage() {
 
   return (
     <main className="shell guide-print">
+      <PrintSheet
+        guide={guide}
+        household={household}
+        handover={handover}
+        subjects={subjects}
+        chrome={chrome}
+      />
       <TopBar title={handover.caregiverName || chrome.guide} back="/" />
 
       <PrintMasthead
@@ -360,12 +368,15 @@ export default function GuidePage() {
                   ? shareNote
                   : chrome.sendHint}
         </p>
-        <BulletRecapEditor
-          chrome={chrome}
-          handover={handover}
-          blocks={rest}
-          onSave={(entryRecaps) => actions.saveHandover({ ...handover, entryRecaps })}
-        />
+        <details className="identity-more">
+          <summary>Optional: shorten long notes into bullets</summary>
+          <BulletRecapEditor
+            chrome={chrome}
+            handover={handover}
+            blocks={rest}
+            onSave={(entryRecaps) => actions.saveHandover({ ...handover, entryRecaps })}
+          />
+        </details>
       </div>
 
       <SafetyBlock

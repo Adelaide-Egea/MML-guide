@@ -24,14 +24,16 @@
     --hairline-strong: #a89880;
     --ink: #2a3a33;
     --ink-muted: #66706a;
-    --brand: #d39a4a;
-    --brand-deep: #8f5f1e;
-    --brand-tint: #f7ebd6;
+    --logo: #d39a4a;
+    --brand: #f0c4cd;
+    --brand-edge: #c0627a;
+    --brand-deep: #8f3f55;
+    --brand-tint: #f3e3e6;
     --on-brand: #2a3a33;
     --done: #3f6b4a;
     --critical: #9e3a2f;
     --critical-tint: #f7e8e4;
-    --amber: #8f5f1e;
+    --amber: #8f3f55;
   }
 
   .no-print,
@@ -423,5 +425,300 @@
   .eyebrow {
     break-after: avoid;
     page-break-after: avoid;
+  }
+}
+
+
+/* ── Print sheet (Dec 2026): one fridge layout for parent and caregiver ───── */
+
+.print-sheet {
+  display: none;
+}
+
+@media print {
+  /* When the sheet is on the page it is the whole print: nothing else. */
+  main:has(> .print-sheet) > :not(.print-sheet) {
+    display: none !important;
+  }
+
+  main:has(> .print-sheet) {
+    max-width: none !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .print-sheet {
+    display: block !important;
+    font-family: var(--font-ui);
+    font-size: 10pt;
+    line-height: 1.4;
+    color: #2a3a33;
+  }
+
+  .print-sheet h1,
+  .print-sheet h2,
+  .print-sheet h3,
+  .print-sheet h4 {
+    margin: 0;
+    color: #2a3a33;
+  }
+
+  .print-sheet p {
+    margin: 0;
+  }
+
+  .ps-head {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 2mm 6mm;
+    padding-bottom: 4mm;
+    margin-bottom: 5mm;
+    border-bottom: 2px solid #f0c4cd;
+  }
+
+  .ps-brand {
+    grid-column: 2;
+    grid-row: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 9pt;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #66706a;
+  }
+
+  .ps-head h1 {
+    grid-column: 1;
+    grid-row: 1;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 22pt;
+    line-height: 1.1;
+  }
+
+  .ps-sub {
+    grid-column: 1 / -1;
+    color: #66706a;
+    font-size: 10.5pt;
+  }
+
+  .ps-important {
+    padding: 3mm 4mm;
+    margin-bottom: 4mm;
+    border-radius: 8px;
+    background: #f3e3e6;
+    font-size: 10.5pt;
+    break-inside: avoid;
+  }
+
+  .ps-important p + p {
+    margin-top: 1.5mm;
+  }
+
+  .print-sheet h2 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 13pt;
+    margin-bottom: 2mm;
+  }
+
+  .ps-glance {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 4mm;
+    margin-bottom: 5mm;
+  }
+
+  .ps-safety {
+    padding: 3.5mm 4mm;
+    border-radius: 8px;
+    background: #f7e8e4;
+    border-left: 3px solid #9e3a2f;
+    break-inside: avoid;
+  }
+
+  .ps-safety h2 {
+    color: #9e3a2f;
+  }
+
+  .ps-safety-person + .ps-safety-person {
+    margin-top: 2.5mm;
+    padding-top: 2.5mm;
+    border-top: 1px solid #ecd3cc;
+  }
+
+  .ps-safety h3,
+  .ps-group h3 {
+    font-size: 10.5pt;
+    font-weight: 700;
+    margin-bottom: 1mm;
+  }
+
+  .ps-safety p {
+    margin-bottom: 1mm;
+  }
+
+  .ps-call {
+    padding: 3.5mm 4mm;
+    border-radius: 8px;
+    background: #e4eaf0;
+    break-inside: avoid;
+  }
+
+  .ps-call > div + div {
+    margin-top: 3mm;
+  }
+
+  .ps-call p {
+    font-size: 10pt;
+    margin-bottom: 0.8mm;
+  }
+
+  .ps-day,
+  .ps-once {
+    margin-bottom: 5mm;
+    break-inside: avoid;
+  }
+
+  .ps-day table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .ps-day th {
+    font-size: 8.5pt;
+    font-weight: 600;
+    color: #66706a;
+    text-align: center;
+    padding-bottom: 1mm;
+  }
+
+  .ps-day td {
+    padding: 1.8mm 1.5mm;
+    border-top: 1px solid #ece4d6;
+    vertical-align: top;
+  }
+
+  .ps-day tbody tr:nth-child(odd) td {
+    background: #fbf8f2;
+  }
+
+  .ps-time {
+    width: 14mm;
+    font-weight: 700;
+    color: #8f3f55;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ps-who {
+    color: #66706a;
+  }
+
+  .ps-note {
+    display: block;
+    color: #4d5953;
+    font-size: 9.5pt;
+  }
+
+  .ps-tick-head {
+    width: 14mm;
+  }
+
+  .ps-tick {
+    width: 14mm;
+    text-align: center;
+  }
+
+  .ps-tick span,
+  .ps-box {
+    display: inline-block;
+    width: 4.2mm;
+    height: 4.2mm;
+    border: 1.3px solid #a89880;
+    border-radius: 1.2mm;
+    background: #ffffff;
+    flex: none;
+  }
+
+  .ps-once ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    columns: 2;
+    column-gap: 6mm;
+  }
+
+  .ps-once li {
+    display: flex;
+    gap: 2.5mm;
+    align-items: flex-start;
+    margin-bottom: 2mm;
+    break-inside: avoid;
+  }
+
+  .ps-notes {
+    break-before: page;
+  }
+
+  .ps-group {
+    margin-bottom: 4mm;
+  }
+
+  .ps-group h3 {
+    padding: 1mm 3mm;
+    border-radius: 999px;
+    background: #f3e3e6;
+    display: inline-block;
+    margin-bottom: 2mm;
+  }
+
+  .ps-cards {
+    columns: 2;
+    column-gap: 5mm;
+  }
+
+  .ps-card {
+    break-inside: avoid;
+    margin: 0 0 3mm;
+    padding: 2.5mm 3mm;
+    border: 1px solid #ece4d6;
+    border-radius: 6px;
+  }
+
+  .ps-card h4 {
+    font-size: 10pt;
+    font-weight: 700;
+    margin-bottom: 0.8mm;
+  }
+
+  .ps-card p {
+    white-space: pre-line;
+    font-size: 9.5pt;
+  }
+
+  .ps-photo {
+    margin-top: 1mm !important;
+    color: #66706a;
+    font-style: italic;
+  }
+
+  .ps-foot {
+    margin-top: 5mm;
+    padding-top: 3mm;
+    border-top: 1px solid #ece4d6;
+    text-align: center;
+    color: #66706a;
+    font-size: 8.5pt;
+  }
+
+  .ps-signoff {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 12pt;
+    color: #2a3a33;
+    margin-bottom: 2mm !important;
   }
 }
