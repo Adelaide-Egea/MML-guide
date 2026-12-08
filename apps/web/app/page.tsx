@@ -336,13 +336,13 @@ function Readiness() {
   const sendHref = latest ? `/guide/${latest.id}` : '/guide/new';
 
   function gapHref(gap: string): string {
-    if (gap === 'No emergency number' || gap === 'Country blank' || gap === 'Bedtime blank') {
-      return '/household';
-    }
+    if (gap === 'No emergency number') return '/household#contacts';
+    if (gap === 'Country blank') return '/household#details';
+    if (gap === 'Bedtime blank') return '/household#routine';
     if (gap === 'Caregiver name blank') return sendHref;
     const name = gap.split(':')[0]?.trim();
     const subject = household.subjects.find((s) => s.name === name);
-    return subject ? `/subjects/${subject.id}` : '/household';
+    return subject ? `/subjects/${subject.id}#safety` : '/household';
   }
 
   if (coverage.total === 0) {
