@@ -255,7 +255,7 @@ export default function GuidePage() {
                 // iPhone refuses share after an await (the tap has expired). Android
                 // Chrome usually still opens the sheet. The buttons below cover both.
                 const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-                if (!ios && typeof navigator.share === 'function') {
+                if (result.short && !ios && typeof navigator.share === 'function') {
                   try {
                     const text = caregiverMessage(handover.caregiverName ?? '', result.url);
                     await navigator.share({
@@ -277,6 +277,17 @@ export default function GuidePage() {
             {chrome.askAboutAnything}
           </Link>
         </div>
+        <p className="hint no-print" aria-live="polite">
+          {shareState === 'working'
+            ? chrome.preparingLink
+            : shareState === 'too-large'
+              ? shareNote
+              : shareState === 'failed'
+                ? chrome.couldNotShare
+                : shareNote
+                  ? shareNote
+                  : chrome.sendHint}
+        </p>
         {shareUrl ? (
           <div className="stack no-print" style={{ gap: 'var(--space-2)' }}>
             <div className="share-actions">
@@ -368,17 +379,6 @@ export default function GuidePage() {
         <p className="hint no-print">
           Only share with your caregiver. The link includes the safety notes you wrote.
           If the guide changes, send a fresh link.
-        </p>
-        <p className="hint no-print" aria-live="polite">
-          {shareState === 'working'
-            ? chrome.preparingLink
-            : shareState === 'too-large'
-              ? shareNote
-              : shareState === 'failed'
-                ? chrome.couldNotShare
-                : shareNote
-                  ? shareNote
-                  : chrome.sendHint}
         </p>
         <details className="identity-more">
           <summary>Optional: shorten long notes into bullets</summary>

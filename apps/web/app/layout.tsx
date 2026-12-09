@@ -1,24 +1,12 @@
 import type { Metadata, Viewport } from 'next';
-import { Figtree, Fraunces } from 'next/font/google';
+import '@fontsource-variable/figtree';
+import '@fontsource-variable/fraunces';
+import '@fontsource-variable/fraunces/wght-italic.css';
 import './globals.css';
 import { SkipToContent } from '../components/Chrome.tsx';
 import { SiteFooter } from '../components/SiteFooter.tsx';
 import { TrialBeacon } from '../components/TrialBeacon.tsx';
 import { WebAnalytics } from '../components/WebAnalytics.tsx';
-
-const display = Fraunces({
-  subsets: ['latin'],
-  weight: ['300', '500', '600', '700'],
-  style: ['normal', 'italic'],
-  variable: '--font-display-loaded',
-  display: 'swap',
-});
-
-const ui = Figtree({
-  subsets: ['latin'],
-  variable: '--font-ui-loaded',
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://domela.app'),
@@ -52,12 +40,12 @@ try {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${ui.variable}`} suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <style>{`:root{
-          --font-display: var(--font-display-loaded), Georgia, serif;
-          --font-ui: var(--font-ui-loaded), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+          --font-display: "Fraunces Variable", Georgia, serif;
+          --font-ui: "Figtree Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         }`}</style>
       </head>
       <body>
