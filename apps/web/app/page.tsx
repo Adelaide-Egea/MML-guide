@@ -132,9 +132,9 @@ export default function Home() {
   );
 
   return (
-    <main className="shell">
+    <main className={empty ? "shell handover-start" : "shell"}>
       <div className="crown no-print">
-        <Mark size={30} />
+        <span className="handover-brand"><Mark size={30} />Domela</span>
         {/* Always here, even with one household. It is how you find out you can have
             a second, and it is the only way back into the sample once you have left
             it. */}
@@ -182,7 +182,7 @@ export default function Home() {
       )}
 
       {empty ? (
-        <>
+        <div className="handover-intro">
           <section className="welcome" style={{ paddingBottom: 'var(--space-5)' }}>
             <h1 className="display welcome-title">Leave the house without the long text message.</h1>
             <p>
@@ -191,9 +191,8 @@ export default function Home() {
             </p>
           </section>
 
-          {!sampleId && <GuidePreview />}
 
-          <section style={{ marginTop: 'var(--space-6)' }}>
+          <section className="handover-start-actions">
             <p className="step-label">Step 1 of 3</p>
             <h2 className="eyebrow" style={{ marginBottom: 'var(--space-3)' }}>
               Who are you leaving notes about?
@@ -202,6 +201,8 @@ export default function Home() {
             {addForm}
           </section>
 
+          {!sampleId && <GuidePreview />}
+
           {!sampleId && adding === null && (
             <p style={{ marginTop: 'var(--space-5)', textAlign: 'center' }}>
               <button type="button" className="btn btn-quiet" onClick={showExample}>
@@ -209,7 +210,7 @@ export default function Home() {
               </button>
             </p>
           )}
-        </>
+        </div>
       ) : (
         <>
           <Readiness />
@@ -243,7 +244,10 @@ export default function Home() {
           </section>
 
           <section className="stack home-section">
-            <h2 className="eyebrow">Guides you have sent</h2>
+            <div className="spread">
+              <h2 className="eyebrow">Your guides</h2>
+              {guides.length > 0 && <Link className="btn btn-secondary btn-inline" href="/guide/new">New guide</Link>}
+            </div>
             {guides.length > 0 ? (
               <div className="card rows">
                 {guides.map((handover) => (
@@ -385,8 +389,8 @@ function Readiness() {
 
       {todos.length > 0 && (
         <div className="card todo-list" style={{ marginBottom: 'var(--space-4)' }}>
-          {todos.map((gap) => (
-            <Link key={gap} href={gapHref(gap)} className="todo-item">
+          {todos.map((gap, index) => (
+            <Link key={`${index}-${gap}`} href={gapHref(gap)} className="todo-item">
               <span className="todo-circle" aria-hidden="true" />
               <span className="grow">{gapLabel(gap)}</span>
               <span aria-hidden="true" className="muted">

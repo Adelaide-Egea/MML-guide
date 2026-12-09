@@ -27,22 +27,39 @@ function open(): Promise<IDBDatabase> {
 }
 
 function tx<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  return open().then(
-    (db) =>
-      new Promise<T>((resolve, reject) => {
-        const request = run(db.transaction(STORE, mode).objectStore(STORE));
-        request.onsuccess = () => resolve(request.result);
+  return open().then(async (db) => {
+    try {
+      return await new Promise<T>((resolve, reject) => {
+        const transaction = db.transaction(STORE, mode);
+        const request = run(transaction.objectStore(STORE));
+        transaction.oncomplete = () => resolve(request.result);
+        transaction.onabort = () => reject(transaction.error ?? request.error);
         request.onerror = () => reject(request.error);
-      }),
-  );
+      });
+    } finally {
+      db.close();
+    }
+  });
 }
 
-export function putBlob(key: string, blob: Blob): Promise<unknown> {
-  return tx('readwrite', (store) => store.put(blob, key));
+type StoredMedia = Blob | { bytes: ArrayBuffer; type: string };
+
+export async function putBlob(key: string, blob: Blob): Promise<void> {
+  try {
+    await tx('readwrite', (store) => store.put(blob, key));
+  } catch (error) {
+    // Some WebKit storage modes accept binary buffers but reject native Blob records.
+    if (!(error instanceof DOMException) ||
+        !['UnknownError', 'DataCloneError'].includes(error.name)) throw error;
+    const record = { bytes: await blob.arrayBuffer(), type: blob.type };
+    await tx('readwrite', (store) => store.put(record, key));
+  }
 }
 
-export function getBlob(key: string): Promise<Blob | undefined> {
-  return tx<Blob | undefined>('readonly', (store) => store.get(key));
+export async function getBlob(key: string): Promise<Blob | undefined> {
+  const record = await tx<StoredMedia | undefined>('readonly', (store) => store.get(key));
+  if (!record || record instanceof Blob) return record;
+  return new Blob([record.bytes], { type: record.type });
 }
 
 export function deleteBlob(key: string): Promise<unknown> {
@@ -66,11 +83,12 @@ export function useMediaUrl(key: string | null): string | null {
     let revoked = false;
     let created: string | null = null;
 
+    setUrl(null);
     void getBlob(key).then((blob) => {
       if (!blob || revoked) return;
       created = URL.createObjectURL(blob);
       setUrl(created);
-    });
+    }).catch(() => { /* MediaThumb shows the caption when storage is unavailable. */ });
 
     return () => {
       revoked = true;

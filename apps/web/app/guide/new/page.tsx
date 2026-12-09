@@ -79,15 +79,17 @@ function missingSubjectHint(scenario: Scenario): string {
       return 'a place or a pet';
     case 'weekend':
       return 'a child, a pet or a place';
+    case 'goingtoyours':
+      return 'a child or a pet';
     default:
       return 'a child';
   }
 }
 
-function photoCountIn(subjects: readonly { entries: readonly { media: readonly unknown[] }[] }[]): number {
+function photoCountIn(subjects: readonly { entries: readonly { media: readonly { kind: string }[] }[] }[]): number {
   let n = 0;
   for (const subject of subjects) {
-    for (const entry of subject.entries) n += entry.media.length;
+    for (const entry of subject.entries) n += entry.media.filter((item) => item.kind === 'photo').length;
   }
   return n;
 }
@@ -132,9 +134,9 @@ export default function NewGuide() {
   const coverage = previewHandover
     ? guideCoverage(household, previewHandover)
     : { covered: 0, total: 0, gaps: [] as readonly string[] };
-  const photos = photoCountIn(
-    household.subjects.filter((s) => subjectIds.length === 0 || subjectIds.includes(s.id)),
-  );
+  const included = household.subjects.filter((subject) => subjectIds.includes(subject.id));
+  const photos = photoCountIn(included);
+  const noteCount = included.reduce((count, subject) => count + subject.entries.length, 0);
 
   function create() {
     if (!scenario || !previewHandover) return;
@@ -245,12 +247,12 @@ export default function NewGuide() {
         </h2>
         <p className="hotel-shape">{DEFAULT_EXPECTATION[scenario]}</p>
         <p className="muted" style={{ fontVariantNumeric: 'tabular-nums' }}>
-          {coverage.total} thing{coverage.total === 1 ? '' : 's'}, {photos} photo
+          {noteCount} note{noteCount === 1 ? '' : 's'}, {photos} photo
           {photos === 1 ? '' : 's'}
         </p>
-        {coverage.gaps.length > 0 ? (
+        {subjectIds.length > 0 && coverage.gaps.length > 0 && (
           <div className="readiness-gaps">
-            {coverage.gaps.map((gap) => {
+            {coverage.gaps.map((gap, index) => {
               const subject = household.subjects.find((s) => gap.startsWith(`${s.name}:`));
               const href =
                 gap === 'Caregiver name blank'
@@ -259,14 +261,12 @@ export default function NewGuide() {
                     ? `/subjects/${subject.id}`
                     : '/household';
               return (
-                <Link key={gap} href={href} className="readiness-chip">
+                <Link key={`${index}-${gap}`} href={href} className="readiness-chip">
                   {gap}
                 </Link>
               );
             })}
           </div>
-        ) : (
-          <p className="muted">Ready to send once you name who it is for.</p>
         )}
       </section>
 
@@ -309,7 +309,7 @@ export default function NewGuide() {
         </button>
         {subjectIds.length === 0 && (
           <p className="hint" style={{ textAlign: 'center' }}>
-            Add {missingSubjectHint(scenario)} to this household first.
+            <Link href="/">Add {missingSubjectHint(scenario)} to this household</Link>
           </p>
         )}
       </form>

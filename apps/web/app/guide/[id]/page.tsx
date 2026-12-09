@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   type CareSubject,
   type ChromeCopy,
@@ -48,6 +48,7 @@ export default function GuidePage() {
   >('idle');
   /** The finished caregiver link. Shown with tap-again buttons, because phones
    *  refuse to open the share sheet once the first tap has "expired". */
+  const generation = useRef(0);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   /** Explicit opt-in: photos only travel with the link when the parent ticks this. */
@@ -59,6 +60,15 @@ export default function GuidePage() {
   // A guide names the household it belongs to, so a link to one opens correctly
   // whichever household happens to be selected.
   const household = households.find((h) => h.id === handover?.householdId) ?? active;
+
+  // A link is a snapshot. Replace its send controls when the underlying guide changes.
+  useEffect(() => {
+    setShareUrl(null);
+    setShareNote(null);
+    setCopied(false);
+    setShareState('idle');
+    return () => { generation.current += 1; };
+  }, [handover, household, trips, includePhotos]);
 
   // Acknowledgement is per guide and per device: it means "this caregiver, on this
   // phone, has seen the allergies". It is deliberately not synced or shared, because
@@ -200,6 +210,7 @@ export default function GuidePage() {
             disabled={shareState === 'working'}
             onClick={() => {
               void (async () => {
+                const request = ++generation.current;
                 setShareState('working');
                 setShareNote(null);
                 setShareUrl(null);
@@ -214,9 +225,10 @@ export default function GuidePage() {
                     trip,
                   });
                 } catch {
-                  setShareState('failed');
+                  if (generation.current === request) setShareState('failed');
                   return;
                 }
+                if (generation.current !== request) return;
                 if (!result.ok) {
                   setShareState('too-large');
                   setShareNote(
@@ -234,7 +246,7 @@ export default function GuidePage() {
                       : 'Text only. Photos stayed on this phone.';
                 note = result.short
                   ? `${note} Expires in 14 days.`
-                  : `${note} Could not shorten the link, so this one is long. It still works.`;
+                  : `${note} This longer link contains the guide and has no automatic expiry.`;
                 // The link exists now, so this is never a failure from here on.
                 setShareUrl(result.url);
                 setShareState('ready');
@@ -251,7 +263,7 @@ export default function GuidePage() {
                       text,
                       url: result.url,
                     });
-                    setShareNote(`Sent. ${note}`);
+                    if (generation.current === request) setShareNote(`Sent. ${note}`);
                   } catch {
                     // Refused or closed. The send buttons are on screen.
                   }
@@ -354,8 +366,8 @@ export default function GuidePage() {
           </div>
         ) : null}
         <p className="hint no-print">
-          The link holds this guide for 14 days, including any health details you wrote, such as
-          allergies or medicines. Only send it to the person who is looking after them.
+          Only share with your caregiver. The link includes the safety notes you wrote.
+          If the guide changes, send a fresh link.
         </p>
         <p className="hint no-print" aria-live="polite">
           {shareState === 'working'

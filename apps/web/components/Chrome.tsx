@@ -5,6 +5,21 @@ import type { CareSubject } from '@mml/core';
 import { identityPair } from '../lib/identity.ts';
 import { Mark } from './Mark.tsx';
 
+export function SkipToContent() {
+  return (
+    <a className="skip-link" href="#content" onClick={(event) => {
+      const content = document.getElementById('content');
+      if (content) {
+        event.preventDefault();
+        content.focus();
+        content.scrollIntoView({ block: 'start' });
+      }
+    }}>
+      Skip to content
+    </a>
+  );
+}
+
 export function TopBar({ title, back }: { title: string; back?: string }) {
   return (
     <header className="topbar no-print">

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Figtree, Fraunces } from 'next/font/google';
 import './globals.css';
+import { SkipToContent } from '../components/Chrome.tsx';
 import { SiteFooter } from '../components/SiteFooter.tsx';
 import { TrialBeacon } from '../components/TrialBeacon.tsx';
 import { WebAnalytics } from '../components/WebAnalytics.tsx';
@@ -60,11 +61,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         }`}</style>
       </head>
       <body>
-        <a className="skip-link" href="#content">
-          Skip to content
-        </a>
+        <SkipToContent />
         <TrialBeacon />
-        <div id="content">{children}</div>
+        <div id="content" tabIndex={-1}>{children}</div>
         <SiteFooter />
         <WebAnalytics />
       </body>

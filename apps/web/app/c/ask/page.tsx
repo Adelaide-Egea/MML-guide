@@ -64,7 +64,7 @@ export default function CaregiverAskPage() {
 
   if (!snapshot) {
     return (
-      <main className="shell">
+      <main className="shell" lang={language}>
         <TopBar title={chrome.askTitle} back={guideHref} />
         <p className="muted">{chrome.openGuideFirst}</p>
         <Link href={guideHref} className="btn btn-quiet">
@@ -128,7 +128,7 @@ export default function CaregiverAskPage() {
   }
 
   return (
-    <main className="shell">
+    <main className="shell" lang={language}>
       <TopBar title={chrome.askTitle} back={guideHref} />
 
       <LanguageToggle value={language} onChange={setLanguage} />
@@ -158,7 +158,7 @@ export default function CaregiverAskPage() {
       </form>
 
       {shown && (
-        <section className="stack" style={{ marginTop: 'var(--space-6)' }}>
+        <section aria-live="polite" className="stack" style={{ marginTop: 'var(--space-6)' }}>
           <p className="muted">
             {chrome.youAsked}: {shown.question}
           </p>
