@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   type CareSubject,
   type ChromeCopy,
@@ -23,6 +23,7 @@ import {
   routineItemLabel,
   subjectsFor,
 } from '@mml/core';
+import { GuideArt } from '../../components/Art.tsx';
 import { LanguageToggle } from '../../components/LanguageToggle.tsx';
 import { MediaThumb } from '../../components/MediaField.tsx';
 import { PrintSheet } from '../../components/PrintSheet.tsx';
@@ -37,12 +38,22 @@ import { useActions } from '../../lib/store.ts';
 import { linkifyPhones, telHref } from '../../lib/tel.ts';
 import { track } from '../../lib/trial.ts';
 
+function onGuideLinkChange(notify: () => void) {
+  window.addEventListener('hashchange', notify);
+  return () => window.removeEventListener('hashchange', notify);
+}
+
 /** Caregiver view — a hotel desk card, not a form.
  *
  *  Greeting, one safety line, a live timeline, photo notes, ask bar.
  *  Spec: DOMELA-VISUAL-SPEC §2.
  */
 export default function CaregiverPage() {
+  const hash = useSyncExternalStore(onGuideLinkChange, () => window.location.hash.slice(1), () => null);
+  return <Reader key={hash} hash={hash} />;
+}
+
+function Reader({ hash }: { hash: string | null }) {
   const [snapshot, setSnapshot] = useState<GuideSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [language, setLanguage] = useState('en');
@@ -54,7 +65,8 @@ export default function CaregiverPage() {
   const actions = useActions();
 
   useEffect(() => {
-    const hash = window.location.hash.replace(/^#/, '');
+    if (hash === null) return;
+    let cancelled = false;
 
     const open = async (decoded: GuideSnapshot, installMedia: boolean) => {
       if (installMedia) {
@@ -64,27 +76,26 @@ export default function CaregiverPage() {
           // Text still shows.
         }
       }
+      if (cancelled) return;
+      if (installMedia) {
+        persistCaregiverSnapshot(decoded, null);
+        window.scrollTo(0, 0);
+      }
       setSnapshot(decoded);
       setLanguage(matchCareLanguage(decoded.handover.language || 'en').tag);
       track('caregiver_open', { ref: decoded.handover.id });
-      persistCaregiverSnapshot(
-        {
-          ...decoded,
-          handover: { ...decoded.handover, language: decoded.handover.language },
-        },
-        loadCaregiverShareId(),
-      );
     };
 
     if (hash) {
       void decodeSnapshot(hash).then(async (decoded) => {
+        if (cancelled) return;
         if (!decoded) {
           setError('This link could not be read. Ask them to send it again.');
           return;
         }
         await open(decoded, true);
       });
-      return;
+      return () => { cancelled = true; };
     }
 
     const parsed = loadCaregiverSnapshot();
@@ -93,7 +104,7 @@ export default function CaregiverPage() {
       return;
     }
     setError('This link has no guide in it.');
-  }, []);
+  }, [hash]);
 
   useEffect(() => {
     if (!snapshot) return;
@@ -202,7 +213,10 @@ export default function CaregiverPage() {
         <LanguageToggle value={language} onChange={setLanguage} compact />
       </header>
 
-      <Greeting chrome={chrome} handover={handover} />
+      <div className="reader-heading">
+        <Greeting chrome={chrome} handover={handover} />
+        <span className="reader-art" aria-hidden="true"><GuideArt size={60} /></span>
+      </div>
 
       {critical.length > 0 && (
         <SafetyLine
@@ -245,6 +259,7 @@ export default function CaregiverPage() {
         </div>
       )}
 
+      <div className="reader-sections">
       {spine === 'bag' && trip ? (
         <PackingPanel trip={trip} onToggle={togglePacked} />
       ) : spine === 'bag' ? (
@@ -353,7 +368,9 @@ export default function CaregiverPage() {
         </section>
       )}
 
-      {routine.length === 0 && notes.length === 0 && (
+      </div>
+
+      {routine.length === 0 && notes.length === 0 && !(spine === 'bag' && trip) && critical.length === 0 && (
         <p className="muted">{chrome.nothingWritten}</p>
       )}
 
@@ -362,7 +379,7 @@ export default function CaregiverPage() {
       <div className="hotel-ask-spacer" aria-hidden="true" />
       <div className="hotel-dock no-print">
         {(() => {
-          const contact = household.contacts.find((c) => c.phone.trim());
+          const contact = household.contacts.find((c) => telHref(c.phone));
           if (!contact) return null;
           const href = telHref(contact.phone);
           if (!href) return null;
@@ -376,11 +393,7 @@ export default function CaregiverPage() {
           <span className="hotel-ask-icon" aria-hidden="true">
             ✉
           </span>
-          <span>
-            {handover.scenario === 'evening'
-              ? chrome.askPlaceholderTonight
-              : chrome.askPlaceholder}
-          </span>
+          <span>{chrome.askAboutAnything}</span>
         </Link>
       </div>
     </main>
@@ -480,21 +493,6 @@ function SafetyLine({
   onToggle: () => void;
 }) {
   const allergies = blocks.filter((b) => b.id.startsWith('allergy:'));
-  const summary =
-    allergies.length > 0
-      ? allergies
-          .map((b) =>
-            safetySummary(localizeGuideHeading(b.heading, chrome), b.body),
-          )
-          .join(' ')
-      : (() => {
-          const first =
-            blocks.find((b) => b.id === 'local-emergency') ?? blocks[0];
-          return first
-            ? safetySummary(localizeGuideHeading(first.heading, chrome), first.body)
-            : chrome.readThisFirst;
-        })();
-
   return (
     <section className="hotel-safety">
       <button
@@ -507,17 +505,21 @@ function SafetyLine({
         <span className="hotel-safety-icon" aria-hidden="true">
           ⚠
         </span>
-        <span className="hotel-safety-text">{open ? chrome.hideAgain : summary}</span>
-        {!open && (
-          <span className="hotel-safety-more">
-            {chrome.safetyExpand}
-            <span aria-hidden="true"> →</span>
-          </span>
-        )}
+        <span className="hotel-safety-text">{chrome.readThisFirst}</span>
+        <span className="hotel-safety-more">
+          {open ? chrome.hideAgain : chrome.safetyExpand} <span aria-hidden="true">{open ? '−' : '+'}</span>
+        </span>
       </button>
-      {!open && allergies.length > 0 ? (
-        <p className="hotel-safety-as-written">{chrome.factsAsWritten}</p>
-      ) : null}
+      {!open && (
+        <div className="reader-safety-preview">
+          {(allergies.length ? allergies : blocks.slice(0, 1)).map((block) => (
+            <article key={block.id}>
+              <strong>{localizeGuideHeading(block.heading, chrome)}</strong>
+              <p>{linkifyPhones(block.body)}</p>
+            </article>
+          ))}
+        </div>
+      )}
       <div id="hotel-safety-body" className="hotel-safety-body" hidden={!open}>
         {blocks.map((block) => (
           <article key={block.id}>
@@ -528,14 +530,6 @@ function SafetyLine({
       </div>
     </section>
   );
-}
-
-/** Two real sentences for the collapsed safety line — never a middle-dot chain. */
-function safetySummary(heading: string, body: string): string {
-  const lead = heading.replace(/\s*—\s*/, ': ').replace(/\.\s*$/, '');
-  const first = body.split(/[.\n]/)[0]?.trim() ?? '';
-  if (!first) return `${lead}.`;
-  return `${lead}. ${first.replace(/\.\s*$/, '')}.`;
 }
 
 function spineForScenario(scenario: Handover['scenario']): 'time' | 'room' | 'bag' {
@@ -676,7 +670,8 @@ function Timeline({
     }
 
     return (
-      <section className="hotel-timeline" aria-label={chrome.aTypicalDay}>
+      <section className="hotel-timeline" aria-label={chrome.whileYouAreHere}>
+        <h2>{chrome.whileYouAreHere}</h2>
         {groups.map((group) => (
           <div key={group.section || 'ungrouped'} className="hotel-room-group">
             {group.section ? <h3 className="hotel-room-heading">{group.section}</h3> : null}
@@ -722,12 +717,11 @@ function Timeline({
     if (row.mins === null) continue;
     if (row.mins <= nowMinutes) nowMins = row.mins;
   }
-  if (nowMins === null) {
-    nowMins = timed.find((t) => t.mins !== null)?.mins ?? null;
-  }
+
 
   return (
     <section className="hotel-timeline" aria-label={chrome.aTypicalDay}>
+      <h2>{chrome.aTypicalDay}</h2>
       {timed.map(({ item, mins, appliesToIds }) => {
         const names =
           focus === 'all' && !appliesToIds.includes('all')

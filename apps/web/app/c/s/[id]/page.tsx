@@ -19,6 +19,10 @@ import CaregiverPage from '../../page.tsx';
  */
 export default function ShortCaregiverPage() {
   const { id } = useParams<{ id: string }>();
+  return <ShortGuide key={id} id={id} />;
+}
+
+function ShortGuide({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
@@ -43,12 +47,13 @@ export default function ShortCaregiverPage() {
           setError('This link could not be opened. Ask them to send it again.');
           return;
         }
-        const data = (await response.json()) as { payload?: string };
+        const data = (await response.json()) as { payload?: string; expiresAt: string };
         if (!data.payload) {
           setError('This link could not be opened. Ask them to send it again.');
           return;
         }
         const decoded = await decodeSnapshot(data.payload);
+        if (cancelled) return;
         if (!decoded) {
           setError('This link could not be read. Ask them to send it again.');
           return;
@@ -58,8 +63,9 @@ export default function ShortCaregiverPage() {
         } catch {
           // Text still shows without photos.
         }
-        persistCaregiverSnapshot(decoded, id);
-        if (!cancelled) setReady(true);
+        if (cancelled) return;
+        persistCaregiverSnapshot(decoded, id, data.expiresAt);
+        setReady(true);
       } catch {
         if (!cancelled) {
           setError('This link could not be opened. Check your connection and try again.');

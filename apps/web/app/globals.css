@@ -2125,3 +2125,83 @@ a.routine-item {
   margin: 0;
   white-space: pre-line;
 }
+
+/* The first decision and a recipient's view share the type and spacing of the manual. */
+.handover-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  font: 600 1.4rem/1 var(--font-display);
+}
+.handover-intro { display: grid; gap: 1.2rem; }
+.handover-intro .welcome { padding-bottom: 0 !important; }
+.handover-intro .welcome-title { text-wrap: balance; }
+.handover-start-actions { padding-block: .5rem; }
+.handover-intro > p { margin-top: 0 !important; }
+.reader-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1.1rem;
+}
+.reader-heading .hotel-greeting { margin: 0; min-width: 0; }
+.reader-heading h1 { font-size: clamp(1.9rem, 4vw, 3rem); overflow-wrap: anywhere; }
+.reader-art {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 4.1rem;
+  height: 3.6rem;
+  background: var(--id-sage);
+  border-radius: 48% 42% 45% 36%;
+}
+.hotel .hotel-safety {
+  background: var(--surface-warm);
+  border: 1px solid var(--hairline);
+  border-left: 3px solid var(--critical);
+  border-radius: var(--radius);
+  padding-inline: var(--space-4);
+}
+.hotel-safety-line { align-items: baseline; flex-wrap: wrap; }
+.hotel-safety-text { color: var(--ink); font-size: 1.05rem; font-weight: 650; }
+.hotel-safety-more { white-space: normal; color: var(--brand-deep); }
+.reader-safety-preview { display: grid; gap: .8rem; padding-bottom: 1rem; }
+.reader-safety-preview p, .hotel-safety-body p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+}
+.hotel .hotel-timeline h2, .hotel .topics-head h2 {
+  font: 500 1.5rem/1.2 var(--font-display);
+  margin: 0 0 .65rem;
+}
+.reader-sections { min-width: 0; overflow-wrap: anywhere; }
+.hotel .hotel-call { overflow-wrap: anywhere; }
+@media screen and (min-width: 50rem) {
+  .shell.handover-start, .shell.hotel { max-width: 62rem; padding-inline: 2rem; }
+  .handover-intro {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 1.5rem 3rem;
+    padding-top: 2rem;
+    align-items: start;
+  }
+  .handover-intro .welcome, .handover-start-actions { grid-column: 1; }
+  .handover-intro .preview-card { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .handover-intro > p { grid-column: 2; }
+  .hotel .hotel-top { border-bottom: 1px solid var(--hairline); padding-bottom: .65rem; }
+  .reader-heading { padding-block: .5rem 1.5rem; }
+  .reader-heading .hotel-shape { max-width: 60ch; }
+  .reader-sections:has(.topics):has(.hotel-timeline, .hotel-packing) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 2.5rem;
+    align-items: start;
+  }
+  .reader-sections .topics { margin-top: 0; }
+  .hotel .hotel-dock { width: min(32rem, 90vw); }
+}
+
+@media screen {
+  #content:has(.hotel-dock) + .site-footer { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+}

@@ -32,23 +32,18 @@ export function ChildPrompts({
   if (prompts.length === 0) return null;
 
   return (
-    <div className="card stack-tight" style={{ marginBottom: 'var(--space-4)' }}>
-      <div className="eyebrow">Quick start — tap a topic</div>
+    <details className="manual-prompts" open={subject.entries.length === 0}>
+      <summary>Quick start — tap a topic · {prompts.length} unanswered</summary>
       <p className="muted" style={{ margin: 0 }}>
         {BAND_HINT[band]} Tap one to fill it in. Everything stays editable.
       </p>
-      <div className="chips" style={{ flexWrap: 'wrap' }}>
+      <div className="chips">
         {prompts.map((prompt) => (
-          <button
-            key={prompt.id}
-            type="button"
-            className="chip"
-            onClick={() => onPick(prompt)}
-          >
+          <button key={prompt.id} type="button" className="chip" onClick={() => onPick(prompt)}>
             {prompt.label}
           </button>
         ))}
       </div>
-    </div>
+    </details>
   );
 }

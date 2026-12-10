@@ -65,6 +65,7 @@ export function MediaField({
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
 
   async function attach(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -72,12 +73,15 @@ export function MediaField({
     if (!file) return;
 
     setBusy(true);
+    setError(false);
     try {
       const kind: Media['kind'] = file.type.startsWith('video/') ? 'video' : 'photo';
       const key = `media/${newId('m')}`;
       await putBlob(key, file);
       const durationSeconds = kind === 'video' ? await readVideoDuration(file) : null;
       onChange([...media, { id: newId('med'), kind, key, caption: '', durationSeconds }]);
+    } catch {
+      setError(true);
     } finally {
       setBusy(false);
     }
@@ -123,6 +127,7 @@ export function MediaField({
         </div>
       ))}
 
+      {error && <p role="alert">This file could not be saved on this device. Try again or add a written note.</p>}
       <input
         ref={input}
         type="file"
